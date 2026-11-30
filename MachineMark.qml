@@ -170,8 +170,20 @@ Item {
     // A normal window, like Omarchy's own About: it can be moved, tiled or
     // closed like any other (Esc or Super + W). A fixed size makes Hyprland
     // float and centre it without a window rule.
-    readonly property real winW: Math.round(Style.font.body * 84)
-    readonly property real winH: Math.round(Style.font.body * 50)
+    // No larger than the screen it opens on, less the bar, so it still fits
+    // a small or portrait display instead of overhanging it.
+    readonly property var targetScreen: {
+        var screens = Quickshell.screens
+        var monitor = Hyprland.focusedMonitor
+        for (var i = 0; i < screens.length; i++) {
+            if (monitor && screens[i].name === monitor.name) return screens[i]
+        }
+        return screens.length ? screens[0] : null
+    }
+    readonly property real winW: Math.round(Math.min(Style.font.body * 84,
+        root.targetScreen ? root.targetScreen.width : Infinity))
+    readonly property real winH: Math.round(Math.min(Style.font.body * 50,
+        root.targetScreen ? root.targetScreen.height - Style.bar.sizeHorizontal : Infinity))
     FloatingWindow {
         id: window
         title: "About"
