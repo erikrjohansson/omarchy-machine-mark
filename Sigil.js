@@ -196,6 +196,24 @@ function resShort(d) {
 }
 
 var UNKNOWN = "unknown"
+// Everything the window says, as plain text for the clipboard: the header,
+// then each section's rows in the list's order, names lined up.
+function report(m, f, themeName) {
+    var lines = [m.host + (m.model ? " (" + m.model + ")" : "")], w = 0
+    var os = "Omarchy" + (m.os.version ? " " + m.os.version : "") + (m.os.channel ? ", " + m.os.channel + " channel" : "")
+    if (m.kernel) os += ", Linux " + m.kernel
+    if (m.wm.name) os += ", " + m.wm.name + (m.wm.version ? " " + m.wm.version : "")
+    lines.push(os)
+    RINGS.forEach(function(r) { w = Math.max(w, r.name.length) })
+    LIST.forEach(function(e) {
+        if (e.head) { lines.push("", CAT_NAME[e.head]); return }
+        var name = RINGS[e.i].name
+        while (name.length < w) name += " "
+        lines.push("  " + name + "  " + text(RINGS[e.i].k, m, f, themeName).l)
+    })
+    return lines.join("\n") + "\n"
+}
+
 // One row per ring: s = the strip's short value, l = the list's plain fact,
 // how = the footer's line on hover (say).
 function text(k, m, f, themeName) {

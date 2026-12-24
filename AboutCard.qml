@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Window
+import Quickshell
+import Quickshell.Io
 import qs.Commons
 import qs.Commons as Commons
 import qs.Ui as Ui
@@ -243,10 +245,54 @@ Item {
 
     function statusText() {
         if (say) return say
+        if (copyAsk) return "Copy as text, or as an image?"
         if (!machine) return loadError || "Reading this machine…"
         if (hi < 0) return ""
         return texts[hi] ? texts[hi].how : ""
     }
+
+    // ------------------------------------------------------------ copy
+
+    // The Copy button turns into its two choices, and back once one is picked,
+    // or after a while.
+    property bool copyAsk: false
+    function askCopy(on) { copyAsk = on; if (on) { say = ""; askDone.restart() } else askDone.stop(); status = statusText() }
+    Timer { id: askDone; interval: 6000; onTriggered: card.askCopy(false) }
+
+    // Everything the card says, as plain text on the clipboard.
+    function copyText() {
+        askCopy(false)
+        if (!machine || shooting || copier.running) return
+        copier.what = "this machine's details as text"
+        copier.command = ["wl-copy", "--type", "text/plain", "--", Sigil.report(machine, Sigil.facts(machine, Math.max(0, (now() - readAt) / 1000)), themeName || machine.theme)]
+        copier.running = true
+    }
+
+    // The card as a picture on the clipboard, in the shape it has now, without
+    // the footer's text and buttons.
+    property bool shooting: false
+    function copyPicture() {
+        askCopy(false)
+        if (!machine || shooting || copier.running) return
+        hi = -1; status = statusText()   // the whole mark, no ring picked
+        shooting = true
+        var path = (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/machine-mark-" + Date.now() + ".png"
+        if (!card.grabToImage(function(r) {
+            shooting = false
+            if (!r.saveToFile(path)) { tell("Couldn't copy a picture of this machine."); return }
+            copier.what = "a picture of this machine"
+            copier.command = ["sh", "-c", 'wl-copy --type image/png <"$1"; s=$?; rm -f "$1"; exit $s', "sh", path]
+            copier.running = true
+        })) { shooting = false; tell("Couldn't copy a picture of this machine.") }
+    }
+    function tell(s) { say = s; status = statusText(); sayDone.restart() }
+    Process {
+        id: copier
+        property string what: ""
+        onExited: function(code) { card.tell(code === 0 ? "Copied " + what + "." : "Couldn't copy " + what + ".") }
+    }
+    // The window supplies the background, so a picture brings its own.
+    Rectangle { anchors.fill: parent; visible: card.shooting; color: Qt.rgba(card.surface.r, card.surface.g, card.surface.b, 1) }
 
     // ------------------------------------------------------------ state for drawing
 
@@ -542,6 +588,7 @@ Item {
 
     function key(event) {
         var k = event.key
+        if (k === Qt.Key_Escape && copyAsk) { askCopy(false); return true }
         if (k === Qt.Key_Escape) { card.closeRequested(); return true }
         if (k === Qt.Key_Space || k === Qt.Key_Return || k === Qt.Key_Enter) { go(1 - target); return true }
         // Left to right reads sigil → strip, like the buttons: → unrolls it.
@@ -557,6 +604,7 @@ Item {
             status = statusText(); sayDone.restart()
             return true
         }
+        if (k === Qt.Key_C) { if (event.modifiers & Qt.ShiftModifier) copyText(); else copyPicture(); return true }
         if (k === Qt.Key_Down || k === Qt.Key_J) { hi = (hi + 1) % Sigil.RINGS.length; status = statusText(); return true }
         if (k === Qt.Key_Up || k === Qt.Key_K) { hi = hi <= 0 ? Sigil.RINGS.length - 1 : hi - 1; status = statusText(); return true }
         return false
@@ -638,12 +686,35 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: Style.space(1)
 
-                    Text {
-                        text: card.machine ? card.machine.host : " "
-                        color: card.fg
-                        font.family: card.fontName
-                        font.pixelSize: Style.font.title
-                        font.bold: true
+                    // The name, then the make and model, softer; it shortens
+                    // where there's no room, and takes no height of its own.
+                    Item {
+                        readonly property real room: Math.max(0, card.width - headRow.x - logo.implicitWidth - headRow.spacing - Style.space(18))
+                        width: Math.min(room, hostText.implicitWidth + (modelText.text ? Style.space(10) + modelText.implicitWidth : 0))
+                        height: hostText.implicitHeight
+                        Text {
+                            id: hostText
+                            width: Math.min(implicitWidth, parent.room)
+                            elide: Text.ElideRight
+                            text: card.machine ? card.machine.host : " "
+                            color: card.fg
+                            font.family: card.fontName
+                            font.pixelSize: Style.font.title
+                            font.bold: true
+                        }
+                        Text {
+                            id: modelText
+                            anchors.baseline: hostText.baseline
+                            x: hostText.width + Style.space(10)
+                            width: Math.max(0, Math.min(implicitWidth, parent.room - x))
+                            visible: width > card.unit * 4
+                            elide: Text.ElideRight
+                            textFormat: Text.PlainText
+                            text: card.machine && card.machine.model ? card.machine.model : ""
+                            color: card.dimFg
+                            font.family: card.fontName
+                            font.pixelSize: Style.font.body
+                        }
                     }
                     HoverText {
                         text: card.machine && card.machine.os.version ? "Omarchy " + card.machine.os.version : "Omarchy"
@@ -971,7 +1042,7 @@ Item {
             id: foot
             width: parent.width
             height: card.showFoot ? card.footH : 0
-            opacity: card.showFoot ? 1 : 0
+            opacity: card.showFoot && !card.shooting ? 1 : 0
             enabled: card.showFoot
 
             Text {
@@ -993,6 +1064,30 @@ Item {
                 anchors.rightMargin: Style.space(8)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Style.space(4)
+                // (A narrow window keeps the room for the text; C and Shift+C copy there too.)
+                Ui.Button {
+                    visible: card.width >= card.unit * 55 && !card.copyAsk
+                    text: "Copy"
+                    bordered: true
+                    fontSize: Style.font.bodySmall
+                    onClicked: card.askCopy(true)
+                }
+                Ui.Button {
+                    visible: card.width >= card.unit * 55 && card.copyAsk
+                    text: "Text"
+                    bordered: true
+                    fontSize: Style.font.bodySmall
+                    onClicked: card.copyText()
+                }
+                // (Where Copy was, so a double click copies the image.)
+                Ui.Button {
+                    visible: card.width >= card.unit * 55 && card.copyAsk
+                    text: "Image"
+                    bordered: true
+                    fontSize: Style.font.bodySmall
+                    onClicked: card.copyPicture()
+                }
+                Item { width: Style.space(8); height: 1; visible: card.width >= card.unit * 55 }
                 Ui.Button {
                     text: "Sigil"
                     bordered: true

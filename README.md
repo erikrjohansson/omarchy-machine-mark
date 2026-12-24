@@ -47,6 +47,7 @@ If you added the About line to `~/.config/omarchy/extensions/omarchy-menu.jsonc`
 | Drag sideways, click, <kbd>Space</kbd> | knead between sigil and strip |
 | <kbd>←</kbd> <kbd>→</kbd> | sigil / strip (drag right to unroll the sigil into the strip) |
 | <kbd>↑</kbd> <kbd>↓</kbd>, hover | pick a ring; the footer shows a detail about it |
+| Copy | copy it as an image or as text (with the computer's name); <kbd>C</kbd> and <kbd>Shift</kbd> <kbd>C</kbd> do it directly |
 | <kbd>1</kbd>–<kbd>6</kbd>, <kbd>0</kbd> | keep to one way of kneading; 0 for a random one each time again |
 | <kbd>Esc</kbd>, <kbd>Super</kbd> + <kbd>W</kbd> | close |
 

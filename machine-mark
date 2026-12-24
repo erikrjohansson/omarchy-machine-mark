@@ -96,9 +96,36 @@ channel=$(timeout -k 1 3 omarchy-version-channel 2>/dev/null || true)
 theme=$(timeout -k 1 3 omarchy-theme-current 2>/dev/null || true)
 host=$(hostnamectl hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || uname -n)
 
+# The make and model ("Lenovo Legion 5 15ARH05H"), or nothing where the firmware
+# has only a placeholder, as on most self-built desktops. DMI_DIR: for tests.
+model=$(
+  dmi=${DMI_DIR:-/sys/class/dmi/id}
+  get() { local v; v=$(tr -d '\0' <"$1" 2>/dev/null) && xargs -0 <<<"$v" 2>/dev/null | head -n 1 | sed 's/^ *//; s/ *$//'; }
+  shopt -s nocasematch
+  make=$(get "$dmi/sys_vendor") name=$(get "$dmi/product_name")
+  # Lenovo's product name is a type number (82B1); the name is in its version.
+  if [[ $make == lenovo ]]; then
+    v=$(get "$dmi/product_version")
+    [[ $v == *[a-z]*\ * ]] && name=$v
+  fi
+  [[ -d $dmi ]] || name=$(get /proc/device-tree/model)
+  bad='^(|to be filled.*|system (product name|manufacturer|version)|default string|not (applicable|specified|available)|none|unknown|invalid|o\.e\.m\.?|n/a|standard pc.*|virtual machine|virtualbox|kvm|vmware.*)$'
+  [[ $name =~ $bad ]] && exit 0
+  [[ $make =~ $bad ]] && make=""
+  case $make in
+    asustek*) make=ASUS name=${name%%_*} ;;
+    hewlett-packard*) make=HP ;;
+    micro-star*) make=MSI ;;
+    lenovo) make=Lenovo ;;
+    gigabyte*) make=Gigabyte ;;
+    *) make=$(sed -E 's/,? +(inc|corporation|corp|co\.?,? ?ltd|ltd|gmbh)\.?$//I' <<<"$make") ;;
+  esac
+  [[ -z $make || $name == "$make"* ]] && echo "$name" || echo "$make $name"
+)
+
 # Each module is read on its own (try … catch), so one odd or missing reading
 # leaves the rest intact; missing facts come out as null, not as zero.
-jq -n --argjson ff "$ff" \
+jq -n --argjson ff "$ff" --arg model "$model" \
   --arg host "$host" --arg themeFolder "$current_theme" --arg version "${version%-*}" --arg channel "$channel" --arg theme "$theme" \
   --argjson upgrades "${upgrades:-0}" --argjson lastUpgrade "${last_upgrade:-0}" \
   --argjson installed "$installed" --argjson now "$(date +%s)" \
@@ -115,6 +142,7 @@ jq -n --argjson ff "$ff" \
   | ((try (mod("GPU") | pick_gpu) catch null) | obj) as $gpu
   | {
       host: $host,
+      model: $model,
       os: { version: (if $version != "" then $version else ((mod("OS") | obj).versionID // "") end), channel: $channel },
       kernel: ($kernel.release // ""),
       wm: { name: ($wm.prettyName // ""), version: ($wm.version // "") },
