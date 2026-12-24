@@ -26,8 +26,20 @@ Item {
     property var palette: Sigil.palette("")
     property bool readAgain: false
 
+    // The screen the window opened on. Picked once per opening: following the
+    // focused monitor would resize an open window when focus moves to another.
+    property var targetScreen: null
+    function focusedScreen() {
+        var screens = Quickshell.screens, monitor = Hyprland.focusedMonitor
+        for (var i = 0; i < screens.length; i++) {
+            if (monitor && screens[i].name === monitor.name) return screens[i]
+        }
+        return screens.length ? screens[0] : null
+    }
+
     // Hyprland opens it on the focused monitor, like any new window.
     function open(payloadJson) {
+        if (!opened) targetScreen = focusedScreen()
         opened = true
         colors.reload()
         // A reading kept from another theme would show that theme's name and
@@ -172,14 +184,6 @@ Item {
     // float and centre it without a window rule.
     // No larger than the screen it opens on, less the bar, so it still fits
     // a small or portrait display instead of overhanging it.
-    readonly property var targetScreen: {
-        var screens = Quickshell.screens
-        var monitor = Hyprland.focusedMonitor
-        for (var i = 0; i < screens.length; i++) {
-            if (monitor && screens[i].name === monitor.name) return screens[i]
-        }
-        return screens.length ? screens[0] : null
-    }
     readonly property real winW: Math.round(Math.min(Style.font.body * 84,
         root.targetScreen ? root.targetScreen.width : Infinity))
     readonly property real winH: Math.round(Math.min(Style.font.body * 50,
