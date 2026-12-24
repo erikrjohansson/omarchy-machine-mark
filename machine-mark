@@ -123,6 +123,8 @@ model=$(
     hewlett-packard*) make=HP ;;
     micro-star*) make=MSI ;;
     lenovo) make=Lenovo ;;
+    # MacBookPro16,1: MacBook Pro 16,1.
+    apple*) make=Apple name=$(sed -E 's/^(MacBook|iMac|Mac)(Pro|Air|mini)/\1 \2/; s/([a-z])([0-9]+,[0-9]+)$/\1 \2/' <<<"$name") ;;
     gigabyte*) make=Gigabyte ;;
     *) make=$(sed -E 's/,? +(inc|corporation|corp|co\.?,? ?ltd|ltd|gmbh)\.?$//I' <<<"$make") ;;
   esac
