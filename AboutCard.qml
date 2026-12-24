@@ -264,7 +264,8 @@ Item {
         askCopy(false)
         if (!machine || shooting || copier.running) return
         copier.what = "this machine's details as text"
-        copier.command = ["wl-copy", "--type", "text/plain", "--", Sigil.report(machine, Sigil.facts(machine, Math.max(0, (now() - readAt) / 1000)), themeName || machine.theme)]
+        // (Through sh: without wl-copy it exits, and says so; started directly it wouldn't.)
+        copier.command = ["sh", "-c", 'exec wl-copy --type text/plain -- "$1"', "sh", Sigil.report(machine, Sigil.facts(machine, Math.max(0, (now() - readAt) / 1000)), themeName || machine.theme)]
         copier.running = true
     }
 
@@ -275,8 +276,10 @@ Item {
         askCopy(false)
         if (!machine || shooting || copier.running) return
         hi = -1; status = statusText()   // the whole mark, no ring picked
+        var dir = Quickshell.env("XDG_RUNTIME_DIR")   // private to the user, unlike /tmp
+        if (!dir) { tell("Couldn't copy a picture of this machine."); return }
         shooting = true
-        var path = (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/machine-mark-" + Date.now() + ".png"
+        var path = dir + "/machine-mark-" + Date.now() + ".png"
         if (!card.grabToImage(function(r) {
             shooting = false
             if (!r.saveToFile(path)) { tell("Couldn't copy a picture of this machine."); return }

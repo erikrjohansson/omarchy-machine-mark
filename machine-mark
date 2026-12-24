@@ -1,8 +1,8 @@
 #!/bin/bash
 # Prints what the About window draws, as one JSON object on stdout.
 # It only reads: fastfetch, the pacman log and package database, the root
-# filesystem's birth time, the theme folders, the shell's plugin list and
-# Omarchy's own version commands. Nothing is written or changed.
+# filesystem's birth time, the hostname and the firmware's make and model, the
+# theme folders, the shell's plugin list and Omarchy's own version commands. Nothing is written or changed.
 #   machine-mark        everything (when the window opens)
 #   machine-mark live   memory, GPU load and uptime (every few seconds)
 set -uo pipefail
