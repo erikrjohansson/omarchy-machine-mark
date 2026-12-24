@@ -97,7 +97,7 @@ theme=$(timeout -k 1 3 omarchy-theme-current 2>/dev/null || true)
 host=$(hostnamectl hostname 2>/dev/null || cat /etc/hostname 2>/dev/null || uname -n)
 
 # The make and model ("Lenovo Legion 5 15ARH05H"), or nothing where the firmware
-# has only a placeholder, as on most self-built desktops. DMI_DIR: for tests.
+# has only a placeholder or the motherboard's name, as on self-built desktops. DMI_DIR: for tests.
 model=$(
   dmi=${DMI_DIR:-/sys/class/dmi/id}
   get() { local v; v=$(tr -d '\0' <"$1" 2>/dev/null) && xargs -0 <<<"$v" 2>/dev/null | head -n 1 | sed 's/^ *//; s/ *$//'; }
@@ -111,6 +111,12 @@ model=$(
   [[ -d $dmi ]] || name=$(get /proc/device-tree/model)
   bad='^(|to be filled.*|system (product name|manufacturer|version)|default string|not (applicable|specified|available)|none|unknown|invalid|o\.e\.m\.?|n/a|standard pc.*|virtual machine|virtualbox|kvm|vmware.*)$'
   [[ $name =~ $bad ]] && exit 0
+  # A desktop named after its motherboard was built from parts: no model.
+  # (Chassis 8-14 and 30-32 are laptops, tablets and the like.)
+  chassis=$(get "$dmi/chassis_type")
+  if [[ $make =~ ^(asus|asrock|gigabyte|micro-star|msi|biostar|evga|nzxt|colorful|maxsun|supermicro) && ! $chassis =~ ^([89]|1[0-4]|3[0-2])$ ]]; then
+    [[ $name == "$(get "$dmi/board_name")" || $name =~ ^MS-[0-9A-F]{4}$ ]] && exit 0
+  fi
   [[ $make =~ $bad ]] && make=""
   case $make in
     asustek*) make=ASUS name=${name%%_*} ;;
