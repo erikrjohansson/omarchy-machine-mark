@@ -853,8 +853,11 @@ function layout(w, h, s) {
         cx = w / 2; cy = R + 16; ix = 8; itop = cy + R + 22
     }
     else {
-        var leftW = w - infoW
-        R = Math.min(leftW * 0.45, h * 0.45); cx = leftW / 2 + 10; cy = h / 2; ix = leftW + 2
+        // A window larger than it opens at (84 units wide) only gives them more
+        // room: as in Omarchy's own About nothing grows with it, and the two
+        // stay together in the middle rather than drifting apart.
+        var gw = Math.min(w, s.unit * 84), x0g = (w - gw) / 2, leftW = gw - infoW
+        R = Math.min(leftW * 0.45, h * 0.45, s.unit * 18); cx = x0g + leftW / 2 + 10; cy = h / 2; ix = x0g + leftW + 2
         ih = Math.min(s.unit * 2.2, (h - 16) / LIST.length); itop = (h - ih * LIST.length) / 2
     }
     // The strip: a row per ring and per section head.
@@ -875,7 +878,7 @@ function layout(w, h, s) {
 function hit(Y, s, x, y) {
     var shape = average(s.cur)
     if (shape > 0.5) {
-        var inList = Y.narrow ? y > Y.itop - 4 : x > Y.ix - 4
+        var inList = Y.narrow ? y > Y.itop - 4 : x > Y.ix - 4 && x < Y.ix + Y.infoW
         if (inList) { var e = LIST[Math.floor((y - Y.itop) / Y.ih)]; return e && !e.head ? e.i : -1 }
         var d = Math.sqrt((x - Y.cx) * (x - Y.cx) + (y - Y.cy) * (y - Y.cy)) / Y.R
         if (d > 1) return -1
