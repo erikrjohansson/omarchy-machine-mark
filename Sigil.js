@@ -240,8 +240,9 @@ function fact(k, m, f, themeName) {
                  l: ((m.memory.used || 0) / GIB).toFixed(1) + " / " + (m.memory.total / GIB).toFixed(1) + " GiB" }
     case "disk":
         if (!m.disk.total) return none
-        var used = m.disk.used || 0, usedText = used / GIB >= 1000 ? (used / GIB / 1024).toFixed(2) + " TiB" : Math.round(used / GIB) + " GiB"
-        return { s: sizeShort(used) + " / " + sizeShort(m.disk.total), l: usedText + " / " + size(m.disk.total).replace(/\.00 /, " ") }
+        // Whole GiB; from about a TiB, one decimal, as in the strip.
+        var used = m.disk.used || 0, long = function(b) { return sizeShort(b) + "iB" }
+        return { s: sizeShort(used) + " / " + sizeShort(m.disk.total), l: long(used) + " / " + long(m.disk.total) }
     case "hz":
         if (!m.display.width || !hz) return none
         return { s: resShort(m.display) + " · " + hz + " Hz", l: m.display.width + "×" + m.display.height + " @ " + hz + " Hz" }
