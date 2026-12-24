@@ -569,6 +569,13 @@ Item {
 
     // ------------------------------------------------------------ the card
 
+    // Tiled very short, the header and then the footer make way for the list.
+    readonly property real leastStage: Sigil.leastHeight(width, unit)
+    readonly property real headH: headRow.implicitHeight + Style.space(24)
+    readonly property real footH: Math.max(shapes.implicitHeight, footText.implicitHeight) + Style.space(12)
+    readonly property bool showHead: height - headH - footH - 2 >= leastStage
+    readonly property bool showFoot: height - footH - 2 >= leastStage
+
     Column {
         id: body
         anchors.fill: parent
@@ -577,7 +584,9 @@ Item {
         Item {
             id: head
             width: parent.width
-            height: headRow.implicitHeight + Style.space(24)
+            height: card.showHead ? card.headH : 0
+            opacity: card.showHead ? 1 : 0
+            enabled: card.showHead
 
             Row {
                 id: headRow
@@ -961,7 +970,9 @@ Item {
         Item {
             id: foot
             width: parent.width
-            height: Math.max(shapes.implicitHeight, footText.implicitHeight) + Style.space(12)
+            height: card.showFoot ? card.footH : 0
+            opacity: card.showFoot ? 1 : 0
+            enabled: card.showFoot
 
             Text {
                 id: footText

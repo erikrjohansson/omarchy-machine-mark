@@ -841,6 +841,10 @@ var LIST = (function() {
 var LIST_AT = {}
 LIST.forEach(function(e, j) { if (e.head) LIST_AT["h:" + e.head] = j; else LIST_AT[e.i] = j })
 
+// The least height the list and the strip fit in, a line of text per row
+// (above the list, on a narrow card, the smallest sigil too).
+function leastHeight(w, unit) { return w < unit * 29 + 120 ? 14 * LIST.length + 118 : unit * LIST.length + 18 }
+
 function layout(w, h, s) {
     // Narrow: the sigil above the list, unless it is too short for both and
     // still wide enough to keep them side by side.
@@ -858,11 +862,12 @@ function layout(w, h, s) {
         // stay together in the middle rather than drifting apart.
         var gw = Math.min(w, s.unit * 84), x0g = (w - gw) / 2, leftW = gw - infoW
         R = Math.min(leftW * 0.45, h * 0.45, s.unit * 18); cx = x0g + leftW / 2 + 10; cy = h / 2; ix = x0g + leftW + 2
-        ih = Math.min(s.unit * 2.2, (h - 16) / LIST.length); itop = (h - ih * LIST.length) / 2
+        // (Never closer than the text is high: shorter still, the last rows are cut off.)
+        ih = Math.max(s.unit, Math.min(s.unit * 2.2, (h - 16) / LIST.length)); itop = Math.max(2, (h - ih * LIST.length) / 2)
     }
     // The strip: a row per ring and per section head.
     var rows = LIST.length, padT = 10, padB = 8
-    var hs = Math.min(h, rows * s.unit * 3.4 + padT + padB)
+    var hs = Math.max(rows * s.unit + padT + padB, Math.min(h, rows * s.unit * 3.4 + padT + padB))
     var rh = (hs - padT - padB) / rows
     var nameW = s.unit * 7.5, valW = clamp(s.valW || s.unit * 11.5, s.unit * 8, w * 0.3)
     var x0 = 16, xv = w - 16, tx0 = x0 + nameW, tx1 = xv - valW - 10

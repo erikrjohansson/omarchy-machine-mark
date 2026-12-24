@@ -198,6 +198,10 @@ Item {
         root.screenSize.width))
     readonly property real winH: Math.round(Math.min(Style.font.body * 50,
         root.screenSize.height - Style.bar.sizeHorizontal))
+    // The least it can be made: the list beside the sigil, or on a screen too
+    // narrow for that the height it opens at, for the list below it.
+    readonly property real minW: Math.min(winW, Math.round(Style.font.body * 43))
+    readonly property real minH: winW < Style.font.body * 43 ? winH : Math.min(winH, Math.round(Style.font.body * 37))
     FloatingWindow {
         id: window
         title: "About"
@@ -209,7 +213,7 @@ Item {
         implicitWidth: root.winW
         implicitHeight: root.winH
         minimumSize: root.sizeLocked ? Qt.size(root.winW, root.winH)
-                                     : Qt.size(Math.min(root.winW, Math.round(Style.font.body * 39)), root.winH)
+                                     : Qt.size(root.minW, root.minH)
         maximumSize: root.sizeLocked ? Qt.size(root.winW, root.winH) : Qt.size(16777215, 16777215)
         // Closed from outside (Super + W): the plugin closes too.
         onVisibleChanged: if (!visible && root.opened) root.dismiss()
