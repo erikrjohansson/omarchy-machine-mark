@@ -1005,8 +1005,9 @@ function headPos(Y, cat, shape) {
 }
 // Where ring i's name and value sit: { nameX, y, valueX, yv }. `shortW` is
 // the width of the strip's short value (right-aligned there).
+// (The list's icons are 16 px wide at any text size: small text keeps clear of them.)
 function textPos(Y, i, k, unit, shortW) {
-    if (k > 0.5) { var yl = Y.yI(LIST_AT[i]); return { nameX: Y.ix + unit * 2.5, y: yl, valueX: Y.ix + unit * 9.2, yv: yl } }
+    if (k > 0.5) { var yl = Y.yI(LIST_AT[i]); return { nameX: Y.ix + Math.max(unit * 2.5, 22 + unit * 0.6), y: yl, valueX: Y.ix + unit * 9.2, yv: yl } }
     return { nameX: Y.x0, y: Y.rowY[i], valueX: Y.xv - shortW, yv: Y.rowY[i] }
 }
 
