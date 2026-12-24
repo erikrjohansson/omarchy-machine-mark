@@ -842,7 +842,9 @@ var LIST_AT = {}
 LIST.forEach(function(e, j) { if (e.head) LIST_AT["h:" + e.head] = j; else LIST_AT[e.i] = j })
 
 function layout(w, h, s) {
-    var narrow = w < 640, infoW = narrow ? w - 16 : Math.round(s.unit * 29)
+    // Narrow: the sigil above the list, unless it is too short for both and
+    // still wide enough to keep them side by side.
+    var narrow = w < 640 && (h >= 14 * LIST.length + 134 || w < s.unit * 29 + 120), infoW = narrow ? w - 16 : Math.round(s.unit * 29)
     var R, cx, cy, ix, itop, ih
     if (narrow) {
         // Sigil above the list, both fitted to the height there is.

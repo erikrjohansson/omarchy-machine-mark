@@ -18,7 +18,7 @@ The colours come from your current Omarchy theme and change with it. Thread leng
 omarchy plugin add https://github.com/erikrjohansson/omarchy-machine-mark.git --enable
 ```
 
-It opens as a normal floating window, like Omarchy's own About, so you can move it anywhere. Open it with:
+It opens as a normal floating window, like Omarchy's own About, so you can move, resize or tile it. Open it with:
 
 ```bash
 omarchy-shell shell summon io.github.erikrjohansson.machine-mark '{}'

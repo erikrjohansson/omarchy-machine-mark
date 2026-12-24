@@ -26,9 +26,11 @@ Item {
     property var palette: Sigil.palette("")
     property bool readAgain: false
 
-    // The screen the window opened on. Picked once per opening: following the
-    // focused monitor would resize an open window when focus moves to another.
-    property var targetScreen: null
+    // The size of the screen the window opened on, read once per opening: the
+    // window never resizes itself after that, whatever the focus or it does.
+    property size screenSize: Qt.size(Infinity, Infinity)
+    // The size is fixed only until the window is on screen (see winW).
+    property bool sizeLocked: true
     function focusedScreen() {
         var screens = Quickshell.screens, monitor = Hyprland.focusedMonitor
         for (var i = 0; i < screens.length; i++) {
@@ -39,7 +41,11 @@ Item {
 
     // Hyprland opens it on the focused monitor, like any new window.
     function open(payloadJson) {
-        if (!opened) targetScreen = focusedScreen()
+        if (!opened) {
+            var screen = focusedScreen()
+            screenSize = screen ? Qt.size(screen.width, screen.height) : Qt.size(Infinity, Infinity)
+            sizeLocked = true
+        }
         opened = true
         colors.reload()
         // A reading kept from another theme would show that theme's name and
@@ -164,10 +170,13 @@ Item {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event && String(event.name) === "configreloaded") {
+            var name = event ? String(event.name) : ""
+            if (name === "configreloaded") {
                 opaqueToggle.reload()
                 glassyToggle.reload()
             }
+            // "address,workspace,class,title": the window is up and floating.
+            else if (name === "openwindow" && root.opened && /,org\.quickshell,About$/.test(String(event.data))) root.sizeLocked = false
         }
     }
     // A terminal's see-through: 0.65 when glassy (Hyprland blurs behind it),
@@ -179,15 +188,16 @@ Item {
         return Qt.rgba(c.r, c.g, c.b, Math.min(c.a, windowAlpha))
     }
 
-    // A normal window, like Omarchy's own About: it can be moved, tiled or
-    // closed like any other (Esc or Super + W). A fixed size makes Hyprland
-    // float and centre it without a window rule.
+    // A normal window, like Omarchy's own About: it can be moved, resized,
+    // tiled or closed like any other (Esc or Super + W). A fixed size as it
+    // opens makes Hyprland float and centre it without a window rule; once it
+    // is up the size is let go, down to the least the list fits in.
     // No larger than the screen it opens on, less the bar, so it still fits
     // a small or portrait display instead of overhanging it.
     readonly property real winW: Math.round(Math.min(Style.font.body * 84,
-        root.targetScreen ? root.targetScreen.width : Infinity))
+        root.screenSize.width))
     readonly property real winH: Math.round(Math.min(Style.font.body * 50,
-        root.targetScreen ? root.targetScreen.height - Style.bar.sizeHorizontal : Infinity))
+        root.screenSize.height - Style.bar.sizeHorizontal))
     FloatingWindow {
         id: window
         title: "About"
@@ -198,8 +208,9 @@ Item {
         surfaceFormat.opaque: false
         implicitWidth: root.winW
         implicitHeight: root.winH
-        minimumSize: Qt.size(root.winW, root.winH)
-        maximumSize: Qt.size(root.winW, root.winH)
+        minimumSize: root.sizeLocked ? Qt.size(root.winW, root.winH)
+                                     : Qt.size(Math.min(root.winW, Math.round(Style.font.body * 39)), root.winH)
+        maximumSize: root.sizeLocked ? Qt.size(root.winW, root.winH) : Qt.size(16777215, 16777215)
         // Closed from outside (Super + W): the plugin closes too.
         onVisibleChanged: if (!visible && root.opened) root.dismiss()
 
